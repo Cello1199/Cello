@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Möbelhersteller Simulator 2D</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+            color: #fff;
+        }
+
+        #gameContainer {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #topBar {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #ffd700;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            animation: pulse 2s infinite;
+        }
+
+        .money {
+            color: #ffd700;
+            font-size: 24px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .income {
+            color: #4ade80;
+            font-size: 16px;
+        }
+
+        .level {
+            color: #60a5fa;
+            font-size: 18px;
+        }
+
+        #mainContent {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        #leftPanel {
+            width: 300px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            overflow-y: auto;
+            border-right: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        #centerArea {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        #canvas {
+            background: rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+        }
+
+        #rightPanel {
+            width: 350px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            overflow-y: auto;
+            border-left: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .panel-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #ffd700;
+            text-align: center;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .furniture-item {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .furniture-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.02);
+            border-color: #ffd700;
+        }
+
+        .furniture-item.selected {
+            border-color: #4ade80;
+            background: rgba(74, 222, 128, 0.2);
+            box-shadow: 0 0 20px rgba(74, 222, 128, 0.5);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            margin: 5px 0;
+            transition: all 0.3s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4ade80 0%, #22c55e 100%);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+
+        .upgrade-item {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 8px;
+        }
+
+        .upgrade-item.affordable {
+            border-color: #4ade80;
+        }
+
+        .notification {
+            position: fixed;
+            top: 100px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            color: #ffd700;
+            padding: 15px 25px;
+            border-radius: 10px;
+            border: 2px solid #ffd700;
+            font-size: 18px;
+            font-weight: bold;
+            z-index: 1000;
+            animation: slideIn 0.5s, slideOut 0.5s 2.5s;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .coin-animation {
+            position: absolute;
+            color: #ffd700;
+            font-size: 24px;
+            font-weight: bold;
+            pointer-events: none;
+            animation: coinFloat 1s ease-out forwards;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        @keyframes coinFloat {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-100px) scale(1.5);
+            }
+        }
+
+        #furnitureEditor {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            border: 3px solid #ffd700;
+            border-radius: 15px;
+            padding: 30px;
+            z-index: 2000;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .editor-section {
+            margin: 15px 0;
+        }
+
+        .editor-section label {
+            display: block;
+            margin-bottom: 5px;
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .editor-section input, .editor-section select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 5px;
+            border: 2px solid #667eea;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 16px;
+        }
+
+        .color-picker {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .color-option {
+            width: 40px;
+            height: 40px;
+            border-radius: 5px;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .color-option:hover {
+            transform: scale(1.1);
+        }
+
+        .color-option.selected {
+            border-color: #ffd700;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 25px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 10px 0;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4ade80 0%, #22c55e 100%);
+            transition: width 0.5s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        #customerQueue {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .customer {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 10px;
+            margin: 8px 0;
+            border-left: 4px solid #60a5fa;
+        }
+
+        .rating {
+            color: #ffd700;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="topBar">
+            <div class="stat money">
+                💰 <span id="moneyDisplay">0</span> €
+            </div>
+            <div class="stat income">
+                📈 <span id="incomeDisplay">0</span> €/s
+            </div>
+            <div class="stat level">
+                🏆 Level <span id="levelDisplay">1</span>
+            </div>
+            <div class="stat">
+                ⭐ <span id="reputationDisplay">0</span> Reputation
+            </div>
+        </div>
+
+        <div id="mainContent">
+            <div id="leftPanel">
+                <div class="panel-title">🛠️ Möbel Produktion</div>
+                <div id="furnitureTemplates"></div>
+                <button class="btn btn-success" onclick="game.openEditor()">
+                    ✨ Eigenes Möbel kreieren
+                </button>
+            </div>
+
+            <div id="centerArea">
+                <canvas id="canvas"></canvas>
+            </div>
+
+            <div id="rightPanel">
+                <div class="panel-title">💼 Upgrades</div>
+                <div id="upgradesContainer"></div>
+
+                <div id="customerQueue">
+                    <div class="panel-title">👥 Kunden-Warteschlange</div>
+                    <div id="customersContainer"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="furnitureEditor">
+        <h2 style="color: #ffd700; text-align: center; margin-bottom: 20px;">✨ Möbel Designer ✨</h2>
+
+        <div class="editor-section">
+            <label>Möbel Name:</label>
+            <input type="text" id="furnitureName" placeholder="Mein Super Stuhl">
+        </div>
+
+        <div class="editor-section">
+            <label>Möbel Typ:</label>
+            <select id="furnitureType">
+                <option value="chair">Stuhl</option>
+                <option value="table">Tisch</option>
+                <option value="sofa">Sofa</option>
+                <option value="shelf">Regal</option>
+                <option value="bed">Bett</option>
+            </select>
+        </div>
+
+        <div class="editor-section">
+            <label>Hauptfarbe:</label>
+            <div class="color-picker" id="primaryColorPicker"></div>
+        </div>
+
+        <div class="editor-section">
+            <label>Sekundärfarbe:</label>
+            <div class="color-picker" id="secondaryColorPicker"></div>
+        </div>
+
+        <div class="editor-section">
+            <label>Qualität (höher = teurer aber mehr Geld):</label>
+            <input type="range" id="furnitureQuality" min="1" max="10" value="5">
+            <div style="text-align: center; color: #4ade80;">
+                Qualität: <span id="qualityValue">5</span>/10
+            </div>
+        </div>
+
+        <div class="editor-section">
+            <label>Besondere Funktion:</label>
+            <select id="furnitureFunction">
+                <option value="none">Keine</option>
+                <option value="ergonomic">Ergonomisch (+20% Wert)</option>
+                <option value="storage">Extra Stauraum (+15% Wert)</option>
+                <option value="adjustable">Verstellbar (+25% Wert)</option>
+                <option value="luxurious">Luxuriös (+40% Wert)</option>
+                <option value="modern">Modernes Design (+30% Wert)</option>
+            </select>
+        </div>
+
+        <div style="text-align: center; margin: 20px 0; color: #ffd700; font-size: 18px;">
+            Produktionskosten: <span id="productionCost">100</span> €
+        </div>
+
+        <button class="btn btn-success" onclick="game.saveFurniture()">
+            💾 Möbel Speichern
+        </button>
+        <button class="btn btn-danger" onclick="game.closeEditor()">
+            ❌ Abbrechen
+        </button>
+    </div>
+
+    <script>
+        const game = {
+            money: 100,
+            moneyPerSecond: 0,
+            level: 1,
+            reputation: 0,
+            experience: 0,
+            experienceNeeded: 100,
+
+            furnitureTemplates: [
+                {
+                    id: 'basic_chair',
+                    name: 'Basis Stuhl',
+                    type: 'chair',
+                    price: 50,
+                    income: 2,
+                    color1: '#8B4513',
+                    color2: '#D2691E',
+                    quality: 3,
+                    custom: false
+                },
+                {
+                    id: 'basic_table',
+                    name: 'Basis Tisch',
+                    type: 'table',
+                    price: 100,
+                    income: 5,
+                    color1: '#654321',
+                    color2: '#8B4513',
+                    quality: 3,
+                    custom: false
+                },
+                {
+                    id: 'basic_sofa',
+                    name: 'Basis Sofa',
+                    type: 'sofa',
+                    price: 200,
+                    income: 12,
+                    color1: '#4169E1',
+                    color2: '#1E90FF',
+                    quality: 4,
+                    custom: false
+                }
+            ],
+
+            producedFurniture: [],
+            selectedTemplate: null,
+            customers: [],
+
+            upgrades: [
+                {
+                    id: 'auto_produce',
+                    name: 'Auto-Produktion',
+                    description: 'Produziert automatisch Möbel',
+                    cost: 500,
+                    level: 0,
+                    maxLevel: 10,
+                    effect: () => game.moneyPerSecond += 5
+                },
+                {
+                    id: 'marketing',
+                    name: 'Marketing',
+                    description: 'Zieht mehr Kunden an',
+                    cost: 300,
+                    level: 0,
+                    maxLevel: 15,
+                    effect: () => game.customerSpawnRate *= 1.2
+                },
+                {
+                    id: 'quality_boost',
+                    name: 'Qualitäts-Boost',
+                    description: 'Verbessert alle Möbel-Verkaufspreise',
+                    cost: 800,
+                    level: 0,
+                    maxLevel: 20,
+                    effect: () => game.priceMultiplier *= 1.15
+                }
+            ],
+
+            priceMultiplier: 1,
+            customerSpawnRate: 1,
+
+            canvas: null,
+            ctx: null,
+            particles: [],
+
+            init() {
+                this.canvas = document.getElementById('canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.resizeCanvas();
+                window.addEventListener('resize', () => this.resizeCanvas());
+
+                this.setupColorPickers();
+                this.renderFurnitureTemplates();
+                this.renderUpgrades();
+
+                setInterval(() => this.update(), 100);
+                setInterval(() => this.spawnCustomer(), 5000);
+                setInterval(() => this.autoSave(), 30000);
+
+                this.canvas.addEventListener('click', (e) => this.handleCanvasClick(e));
+
+                document.getElementById('furnitureQuality').addEventListener('input', (e) => {
+                    document.getElementById('qualityValue').textContent = e.target.value;
+                    this.updateProductionCost();
+                });
+
+                document.getElementById('furnitureFunction').addEventListener('change', () => {
+                    this.updateProductionCost();
+                });
+
+                this.loadGame();
+                this.gameLoop();
+            },
+
+            resizeCanvas() {
+                this.canvas.width = this.canvas.offsetWidth;
+                this.canvas.height = this.canvas.offsetHeight;
+            },
+
+            update() {
+                // Passives Einkommen
+                if (this.moneyPerSecond > 0) {
+                    const income = this.moneyPerSecond / 10;
+                    this.addMoney(income);
+                }
+
+                // UI Update
+                document.getElementById('moneyDisplay').textContent = Math.floor(this.money);
+                document.getElementById('incomeDisplay').textContent = this.moneyPerSecond.toFixed(1);
+                document.getElementById('levelDisplay').textContent = this.level;
+                document.getElementById('reputationDisplay').textContent = this.reputation;
+
+                // Level Up Check
+                if (this.experience >= this.experienceNeeded) {
+                    this.levelUp();
+                }
+
+                this.renderUpgrades();
+            },
+
+            gameLoop() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+                // Zeichne produzierte Möbel
+                this.producedFurniture.forEach((furniture, index) => {
+                    const x = 50 + (index % 5) * 150;
+                    const y = 50 + Math.floor(index / 5) * 150;
+                    this.drawFurniture(furniture, x, y);
+                });
+
+                // Update und zeichne Partikel
+                this.particles = this.particles.filter(particle => {
+                    particle.y -= 2;
+                    particle.opacity -= 0.02;
+
+                    this.ctx.save();
+                    this.ctx.globalAlpha = particle.opacity;
+                    this.ctx.fillStyle = particle.color;
+                    this.ctx.font = 'bold 20px Arial';
+                    this.ctx.fillText(particle.text, particle.x, particle.y);
+                    this.ctx.restore();
+
+                    return particle.opacity > 0;
+                });
+
+                requestAnimationFrame(() => this.gameLoop());
+            },
+
+            drawFurniture(furniture, x, y) {
+                this.ctx.save();
+
+                switch(furniture.type) {
+                    case 'chair':
+                        // Rückenlehne
+                        this.ctx.fillStyle = furniture.color1;
+                        this.ctx.fillRect(x + 30, y, 20, 50);
+                        // Sitz
+                        this.ctx.fillStyle = furniture.color2;
+                        this.ctx.fillRect(x, y + 40, 60, 15);
+                        // Beine
+                        this.ctx.fillStyle = furniture.color1;
+                        this.ctx.fillRect(x + 5, y + 55, 10, 30);
+                        this.ctx.fillRect(x + 45, y + 55, 10, 30);
+                        break;
+
+                    case 'table':
+                        // Tischplatte
+                        this.ctx.fillStyle = furniture.color1;
+                        this.ctx.fillRect(x, y + 20, 80, 15);
+                        // Beine
+                        this.ctx.fillStyle = furniture.color2;
+                        this.ctx.fillRect(x + 10, y + 35, 10, 50);
+                        this.ctx.fillRect(x + 60, y + 35, 10, 50);
+                        break;
+
+                    case 'sofa':
+                        // Rückenlehne
+                        this.ctx.fillStyle = furniture.color1;
+                        this.ctx.fillRect(x, y, 100, 15);
+                        this.ctx.fillRect(x, y, 15, 60);
+                        this.ctx.fillRect(x + 85, y, 15, 60);
+                        // Sitz
+                        this.ctx.fillStyle = furniture.color2;
+                        this.ctx.fillRect(x + 15, y + 35, 70, 25);
+                        break;
+
+                    case 'shelf':
+                        this.ctx.fillStyle = furniture.color1;
+                        this.ctx.fillRect(x, y, 70, 10);
+                        this.ctx.fillRect(x, y + 30, 70, 10);
+                        this.ctx.fillRect(x, y + 60, 70, 10);
+                        this.ctx.fillStyle = furniture.color2;
+                        this.ctx.fillRect(x, y, 10, 70);
+                        this.ctx.fillRect(x + 60, y, 10, 70);
+                        break;
+
+                    case 'bed':
+                        // Matratze
+                        this.ctx.fillStyle = furniture.color2;
+                        this.ctx.fillRect(x, y + 30, 90, 30);
+                        // Kopfteil
+                        this.ctx.fillStyle = furniture.color1;
+                        this.ctx.fillRect(x, y, 15, 60);
+                        break;
+                }
+
+                // Qualitäts-Sterne
+                this.ctx.fillStyle = '#ffd700';
+                this.ctx.font = 'bold 12px Arial';
+                for (let i = 0; i < furniture.quality && i < 5; i++) {
+                    this.ctx.fillText('⭐', x + i * 15, y - 5);
+                }
+
+                this.ctx.restore();
+            },
+
+            handleCanvasClick(e) {
+                const rect = this.canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+
+                this.producedFurniture.forEach((furniture, index) => {
+                    const fx = 50 + (index % 5) * 150;
+                    const fy = 50 + Math.floor(index / 5) * 150;
+
+                    if (x >= fx && x <= fx + 100 && y >= fy && y <= fy + 100) {
+                        this.sellFurniture(index);
+                    }
+                });
+            },
+
+            produceFurniture() {
+                if (!this.selectedTemplate) {
+                    this.showNotification('❌ Wähle zuerst ein Möbel aus!');
+                    return;
+                }
+
+                if (this.money < this.selectedTemplate.price) {
+                    this.showNotification('💸 Nicht genug Geld!');
+                    return;
+                }
+
+                this.money -= this.selectedTemplate.price;
+                this.producedFurniture.push({...this.selectedTemplate});
+
+                this.addExperience(10);
+                this.showNotification(`✅ ${this.selectedTemplate.name} produziert!`);
+                this.createParticles(this.canvas.width / 2, this.canvas.height / 2, '+' + this.selectedTemplate.income + ' €/s');
+            },
+
+            sellFurniture(index) {
+                const furniture = this.producedFurniture[index];
+                let salePrice = furniture.income * 50 * this.priceMultiplier;
+
+                if (furniture.custom) {
+                    // Custom Möbel haben Risiko
+                    const qualityFactor = furniture.quality / 10;
+                    const randomFactor = 0.5 + Math.random();
+                    salePrice *= qualityFactor * randomFactor;
+
+                    if (randomFactor > 0.8) {
+                        this.showNotification('🎉 Großartiger Verkauf! Bonus Geld!');
+                        salePrice *= 1.5;
+                        this.reputation += 5;
+                    } else if (randomFactor < 0.6) {
+                        this.showNotification('😔 Kunde nicht zufrieden... weniger Geld');
+                        this.reputation -= 2;
+                    }
+                }
+
+                this.addMoney(salePrice);
+                this.addExperience(20);
+                this.producedFurniture.splice(index, 1);
+
+                this.createParticles(this.canvas.width / 2, this.canvas.height / 2, '+' + Math.floor(salePrice) + ' €');
+            },
+
+            addMoney(amount) {
+                this.money += amount;
+
+                // Zufällige Münz-Animationen auf dem Bildschirm
+                if (Math.random() > 0.7) {
+                    const x = Math.random() * this.canvas.width;
+                    const y = Math.random() * this.canvas.height;
+                    this.createCoinAnimation(x, y);
+                }
+            },
+
+            addExperience(amount) {
+                this.experience += amount;
+            },
+
+            levelUp() {
+                this.level++;
+                this.experience = 0;
+                this.experienceNeeded = Math.floor(this.experienceNeeded * 1.5);
+                this.reputation += 10;
+
+                this.showNotification('🎊 LEVEL UP! Level ' + this.level);
+
+                // Belohnung
+                const bonus = this.level * 100;
+                this.addMoney(bonus);
+                this.createParticles(this.canvas.width / 2, this.canvas.height / 2, 'LEVEL UP! +' + bonus + ' €');
+            },
+
+            buyUpgrade(upgradeId) {
+                const upgrade = this.upgrades.find(u => u.id === upgradeId);
+                if (!upgrade) return;
+
+                const cost = Math.floor(upgrade.cost * Math.pow(1.5, upgrade.level));
+
+                if (this.money < cost) {
+                    this.showNotification('💸 Nicht genug Geld!');
+                    return;
+                }
+
+                if (upgrade.level >= upgrade.maxLevel) {
+                    this.showNotification('✅ Maximales Level erreicht!');
+                    return;
+                }
+
+                this.money -= cost;
+                upgrade.level++;
+                upgrade.effect();
+
+                this.showNotification('⬆️ ' + upgrade.name + ' verbessert!');
+                this.renderUpgrades();
+            },
+
+            renderFurnitureTemplates() {
+                const container = document.getElementById('furnitureTemplates');
+                container.innerHTML = '';
+
+                this.furnitureTemplates.forEach(template => {
+                    const div = document.createElement('div');
+                    div.className = 'furniture-item';
+                    if (this.selectedTemplate && this.selectedTemplate.id === template.id) {
+                        div.classList.add('selected');
+                    }
+
+                    div.innerHTML = `
+                        <div style="font-weight: bold; margin-bottom: 5px;">${template.name}</div>
+                        <div style="font-size: 12px; color: #ffd700;">Kosten: ${template.price} €</div>
+                        <div style="font-size: 12px; color: #4ade80;">Einkommen: ${template.income} €/s</div>
+                        ${template.custom ? '<div style="font-size: 11px; color: #60a5fa;">⭐ Custom Design</div>' : ''}
+                    `;
+
+                    div.addEventListener('click', () => {
+                        this.selectedTemplate = template;
+                        this.renderFurnitureTemplates();
+                    });
+
+                    container.appendChild(div);
+
+                    const btnProduce = document.createElement('button');
+                    btnProduce.className = 'btn btn-success';
+                    btnProduce.textContent = '🔨 Produzieren';
+                    btnProduce.onclick = () => {
+                        this.selectedTemplate = template;
+                        this.produceFurniture();
+                    };
+                    div.appendChild(btnProduce);
+                });
+            },
+
+            renderUpgrades() {
+                const container = document.getElementById('upgradesContainer');
+                container.innerHTML = '';
+
+                this.upgrades.forEach(upgrade => {
+                    const cost = Math.floor(upgrade.cost * Math.pow(1.5, upgrade.level));
+                    const affordable = this.money >= cost;
+
+                    const div = document.createElement('div');
+                    div.className = 'upgrade-item';
+                    if (affordable) div.classList.add('affordable');
+
+                    div.innerHTML = `
+                        <div style="font-weight: bold;">${upgrade.name} (${upgrade.level}/${upgrade.maxLevel})</div>
+                        <div style="font-size: 12px; margin: 5px 0;">${upgrade.description}</div>
+                        <div style="font-size: 14px; color: #ffd700;">Kosten: ${cost} €</div>
+                    `;
+
+                    if (upgrade.level < upgrade.maxLevel) {
+                        const btn = document.createElement('button');
+                        btn.className = 'btn btn-warning';
+                        btn.textContent = '⬆️ Upgrade kaufen';
+                        btn.onclick = () => this.buyUpgrade(upgrade.id);
+                        div.appendChild(btn);
+                    }
+
+                    container.appendChild(div);
+                });
+            },
+
+            spawnCustomer() {
+                const customer = {
+                    id: Date.now(),
+                    preference: this.furnitureTemplates[Math.floor(Math.random() * this.furnitureTemplates.length)].type,
+                    budget: 100 + Math.random() * 500,
+                    patience: 20 + Math.random() * 20
+                };
+
+                this.customers.push(customer);
+                this.renderCustomers();
+
+                // Auto-Verkauf wenn passende Möbel vorhanden
+                setTimeout(() => this.processCustomer(customer.id), 3000);
+            },
+
+            processCustomer(customerId) {
+                const customerIndex = this.customers.findIndex(c => c.id === customerId);
+                if (customerIndex === -1) return;
+
+                const customer = this.customers[customerIndex];
+                const matchingFurniture = this.producedFurniture.findIndex(f => f.type === customer.preference);
+
+                if (matchingFurniture !== -1) {
+                    const furniture = this.producedFurniture[matchingFurniture];
+                    const salePrice = Math.min(furniture.income * 50 * this.priceMultiplier, customer.budget);
+
+                    this.addMoney(salePrice);
+                    this.addExperience(15);
+                    this.reputation += 3;
+                    this.producedFurniture.splice(matchingFurniture, 1);
+                    this.customers.splice(customerIndex, 1);
+
+                    this.showNotification('🤝 Kunde zufrieden! +' + Math.floor(salePrice) + ' €');
+                    this.createParticles(this.canvas.width / 2, 100, '+' + Math.floor(salePrice) + ' €');
+                } else {
+                    this.customers.splice(customerIndex, 1);
+                }
+
+                this.renderCustomers();
+            },
+
+            renderCustomers() {
+                const container = document.getElementById('customersContainer');
+                container.innerHTML = '';
+
+                this.customers.slice(0, 5).forEach(customer => {
+                    const div = document.createElement('div');
+                    div.className = 'customer';
+                    div.innerHTML = `
+                        <div>👤 Sucht: ${customer.preference}</div>
+                        <div style="font-size: 12px; color: #4ade80;">Budget: ${Math.floor(customer.budget)} €</div>
+                    `;
+                    container.appendChild(div);
+                });
+            },
+
+            openEditor() {
+                document.getElementById('furnitureEditor').style.display = 'block';
+                this.updateProductionCost();
+            },
+
+            closeEditor() {
+                document.getElementById('furnitureEditor').style.display = 'none';
+            },
+
+            setupColorPickers() {
+                const colors = [
+                    '#8B4513', '#D2691E', '#654321', '#CD853F',
+                    '#4169E1', '#1E90FF', '#87CEEB', '#4682B4',
+                    '#DC143C', '#FF6347', '#FF4500', '#FF0000',
+                    '#32CD32', '#00FF00', '#228B22', '#006400',
+                    '#FFD700', '#FFA500', '#FF8C00', '#FF6600',
+                    '#9370DB', '#8A2BE2', '#9400D3', '#800080',
+                    '#000000', '#696969', '#A9A9A9', '#FFFFFF'
+                ];
+
+                const primaryPicker = document.getElementById('primaryColorPicker');
+                const secondaryPicker = document.getElementById('secondaryColorPicker');
+
+                let selectedPrimary = colors[0];
+                let selectedSecondary = colors[1];
+
+                colors.forEach(color => {
+                    const div1 = document.createElement('div');
+                    div1.className = 'color-option';
+                    div1.style.backgroundColor = color;
+                    if (color === selectedPrimary) div1.classList.add('selected');
+                    div1.onclick = () => {
+                        selectedPrimary = color;
+                        primaryPicker.querySelectorAll('.color-option').forEach(el => el.classList.remove('selected'));
+                        div1.classList.add('selected');
+                    };
+                    primaryPicker.appendChild(div1);
+
+                    const div2 = document.createElement('div');
+                    div2.className = 'color-option';
+                    div2.style.backgroundColor = color;
+                    if (color === selectedSecondary) div2.classList.add('selected');
+                    div2.onclick = () => {
+                        selectedSecondary = color;
+                        secondaryPicker.querySelectorAll('.color-option').forEach(el => el.classList.remove('selected'));
+                        div2.classList.add('selected');
+                    };
+                    secondaryPicker.appendChild(div2);
+                });
+
+                this.getSelectedColors = () => ({
+                    primary: selectedPrimary,
+                    secondary: selectedSecondary
+                });
+            },
+
+            updateProductionCost() {
+                const quality = parseInt(document.getElementById('furnitureQuality').value);
+                const func = document.getElementById('furnitureFunction').value;
+
+                let cost = 100 + (quality * 20);
+
+                const functionCosts = {
+                    none: 0,
+                    ergonomic: 50,
+                    storage: 40,
+                    adjustable: 60,
+                    luxurious: 100,
+                    modern: 75
+                };
+
+                cost += functionCosts[func] || 0;
+
+                document.getElementById('productionCost').textContent = cost;
+            },
+
+            saveFurniture() {
+                const name = document.getElementById('furnitureName').value || 'Custom Möbel';
+                const type = document.getElementById('furnitureType').value;
+                const quality = parseInt(document.getElementById('furnitureQuality').value);
+                const func = document.getElementById('furnitureFunction').value;
+                const colors = this.getSelectedColors();
+
+                const baseCost = parseInt(document.getElementById('productionCost').textContent);
+                let income = quality * 2;
+
+                const functionMultipliers = {
+                    none: 1,
+                    ergonomic: 1.2,
+                    storage: 1.15,
+                    adjustable: 1.25,
+                    luxurious: 1.4,
+                    modern: 1.3
+                };
+
+                income *= functionMultipliers[func] || 1;
+
+                const newFurniture = {
+                    id: 'custom_' + Date.now(),
+                    name: name,
+                    type: type,
+                    price: baseCost,
+                    income: income,
+                    color1: colors.primary,
+                    color2: colors.secondary,
+                    quality: quality,
+                    function: func,
+                    custom: true
+                };
+
+                this.furnitureTemplates.push(newFurniture);
+                this.renderFurnitureTemplates();
+                this.closeEditor();
+
+                this.showNotification('✨ ' + name + ' erstellt!');
+                this.addExperience(50);
+            },
+
+            showNotification(message) {
+                const notification = document.createElement('div');
+                notification.className = 'notification';
+                notification.textContent = message;
+                document.body.appendChild(notification);
+
+                setTimeout(() => {
+                    notification.remove();
+                }, 3000);
+            },
+
+            createCoinAnimation(x, y) {
+                const coin = document.createElement('div');
+                coin.className = 'coin-animation';
+                coin.textContent = '+💰';
+                coin.style.left = x + 'px';
+                coin.style.top = y + 'px';
+                document.body.appendChild(coin);
+
+                setTimeout(() => coin.remove(), 1000);
+            },
+
+            createParticles(x, y, text) {
+                this.particles.push({
+                    x: x,
+                    y: y,
+                    text: text,
+                    color: '#ffd700',
+                    opacity: 1
+                });
+            },
+
+            saveGame() {
+                const saveData = {
+                    money: this.money,
+                    level: this.level,
+                    experience: this.experience,
+                    experienceNeeded: this.experienceNeeded,
+                    reputation: this.reputation,
+                    moneyPerSecond: this.moneyPerSecond,
+                    furnitureTemplates: this.furnitureTemplates,
+                    producedFurniture: this.producedFurniture,
+                    upgrades: this.upgrades.map(u => ({ id: u.id, level: u.level })),
+                    priceMultiplier: this.priceMultiplier,
+                    customerSpawnRate: this.customerSpawnRate
+                };
+
+                localStorage.setItem('furnitureSimulatorSave', JSON.stringify(saveData));
+            },
+
+            loadGame() {
+                const saveData = localStorage.getItem('furnitureSimulatorSave');
+                if (!saveData) return;
+
+                try {
+                    const data = JSON.parse(saveData);
+                    this.money = data.money || 100;
+                    this.level = data.level || 1;
+                    this.experience = data.experience || 0;
+                    this.experienceNeeded = data.experienceNeeded || 100;
+                    this.reputation = data.reputation || 0;
+                    this.moneyPerSecond = data.moneyPerSecond || 0;
+                    this.priceMultiplier = data.priceMultiplier || 1;
+                    this.customerSpawnRate = data.customerSpawnRate || 1;
+
+                    if (data.furnitureTemplates) {
+                        this.furnitureTemplates = data.furnitureTemplates;
+                    }
+
+                    if (data.producedFurniture) {
+                        this.producedFurniture = data.producedFurniture;
+                    }
+
+                    if (data.upgrades) {
+                        data.upgrades.forEach(savedUpgrade => {
+                            const upgrade = this.upgrades.find(u => u.id === savedUpgrade.id);
+                            if (upgrade) {
+                                upgrade.level = savedUpgrade.level;
+                            }
+                        });
+                    }
+
+                    this.showNotification('✅ Spielstand geladen!');
+                } catch (e) {
+                    console.error('Fehler beim Laden:', e);
+                }
+            },
+
+            autoSave() {
+                this.saveGame();
+                this.showNotification('💾 Auto-Save');
+            }
+        };
+
+        // Spiel starten
+        window.addEventListener('load', () => {
+            game.init();
+        });
+
+        // Speichern beim Schließen
+        window.addEventListener('beforeunload', () => {
+            game.saveGame();
+        });
+    </script>
+</body>
+</html>
