@@ -447,6 +447,7 @@
             reputation: 0,
             experience: 0,
             experienceNeeded: 100,
+            emergencyHelpGiven: false,
 
             // Statistics
             stats: {
@@ -1079,6 +1080,14 @@
                         return;
                     }
 
+                    // Warning if this would leave player with too little money
+                    const moneyAfter = this.money - upgradeCost;
+                    if (moneyAfter < 100 && this.wood < 5 && this.paint < 3) {
+                        if (!confirm(`⚠️ WARNUNG: Nach diesem Kauf hast du nur noch ${Math.floor(moneyAfter)}€ und wenig Materialien!\n\nTrotzdem kaufen?`)) {
+                            return;
+                        }
+                    }
+
                     this.money -= upgradeCost;
                     machine.level++;
                     this.showNotification(`⬆️ ${machine.name} auf Level ${machine.level}!`);
@@ -1087,6 +1096,14 @@
                     if (this.money < machine.cost) {
                         this.showNotification('💸 Nicht genug Geld!');
                         return;
+                    }
+
+                    // Warning if this would leave player with too little money
+                    const moneyAfter = this.money - machine.cost;
+                    if (moneyAfter < 100 && this.wood < 5 && this.paint < 3) {
+                        if (!confirm(`⚠️ WARNUNG: Nach diesem Kauf hast du nur noch ${Math.floor(moneyAfter)}€ und wenig Materialien!\n\nTrotzdem kaufen?`)) {
+                            return;
+                        }
                     }
 
                     this.money -= machine.cost;
@@ -1130,6 +1147,14 @@
                 if (upgrade.level >= upgrade.maxLevel) {
                     this.showNotification('✅ Maximales Level erreicht!');
                     return;
+                }
+
+                // Warning if this would leave player with too little money
+                const moneyAfter = this.money - cost;
+                if (moneyAfter < 100 && this.wood < 5 && this.paint < 3) {
+                    if (!confirm(`⚠️ WARNUNG: Nach diesem Upgrade hast du nur noch ${Math.floor(moneyAfter)}€ und wenig Materialien!\n\nTrotzdem upgraden?`)) {
+                        return;
+                    }
                 }
 
                 this.money -= cost;
@@ -1263,6 +1288,36 @@
                 if (this.experience >= this.experienceNeeded) {
                     this.levelUp();
                 }
+
+                // Emergency help check
+                this.checkEmergencyHelp();
+
+                // Passive income (unlocked at level 2+)
+                if (this.level >= 2) {
+                    this.money += 0.1; // 1€ per second
+                }
+            },
+
+            checkEmergencyHelp() {
+                // Prevent softlock: If player has no money and no materials, give emergency supplies
+                const isStuck = this.money < 100 && this.wood < 3 && this.paint < 2 && !this.player.inventory;
+
+                if (isStuck && !this.emergencyHelpGiven) {
+                    this.emergencyHelpGiven = true;
+
+                    // Give emergency supplies
+                    this.wood += 15;
+                    this.paint += 8;
+                    this.money += 50;
+
+                    this.showNotification('🆘 NOTFALL-HILFE! Du erhältst kostenlose Materialien!');
+                    this.createParticle(this.canvas.width / 2, this.canvas.height / 2, '🆘 HILFE!');
+
+                    // Reset flag after some time so they can get help again if needed
+                    setTimeout(() => {
+                        this.emergencyHelpGiven = false;
+                    }, 60000); // 1 minute cooldown
+                }
             },
 
             addExperience(amount) {
@@ -1280,6 +1335,13 @@
 
                 this.showNotification(`🎊 LEVEL ${this.level}! +${bonus}€ Bonus!`);
                 this.createParticle(this.canvas.width / 2, this.canvas.height / 2, `LEVEL UP!`);
+
+                // Unlock passive income at level 2
+                if (this.level === 2) {
+                    setTimeout(() => {
+                        this.showNotification('💰 FREIGESCHALTET: Passives Einkommen (1€/s)!');
+                    }, 2000);
+                }
             },
 
             createParticle(x, y, text) {
