@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Card Collection Manager</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #3b82f6;
+            --primary-dark: #2563eb;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --text: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border: #475569;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            background: var(--bg-secondary);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .header h1 {
+            font-size: 28px;
+            color: var(--primary);
+        }
+
+        /* Navigation */
+        .nav {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            padding: 12px 24px;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .nav-btn:hover {
+            background: var(--bg-tertiary);
+            border-color: var(--primary);
+        }
+
+        .nav-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .card h2 {
+            margin-bottom: 16px;
+            color: var(--primary);
+            font-size: 22px;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 10px 20px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .btn-success {
+            background: var(--success);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+        }
+
+        /* Form */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 14px;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        select.form-control {
+            cursor: pointer;
+        }
+
+        /* Table */
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: var(--bg-tertiary);
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        tr:hover {
+            background: var(--bg-tertiary);
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-owned {
+            background: var(--success);
+            color: white;
+        }
+
+        .badge-listed {
+            background: var(--warning);
+            color: white;
+        }
+
+        .badge-sold {
+            background: var(--danger);
+            color: white;
+        }
+
+        .profit-positive {
+            color: var(--success);
+            font-weight: bold;
+        }
+
+        .profit-negative {
+            color: var(--danger);
+            font-weight: bold;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-secondary);
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text);
+            font-size: 24px;
+            cursor: pointer;
+            padding: 0;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+        }
+
+        .modal-close:hover {
+            background: var(--bg-tertiary);
+        }
+
+        /* Grid View */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .grid-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .grid-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+            border-color: var(--primary);
+        }
+
+        .grid-card h3 {
+            margin-bottom: 8px;
+            color: var(--text);
+            font-size: 18px;
+        }
+
+        .grid-card .meta {
+            color: var(--text-secondary);
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        /* Search */
+        .search-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .search-bar input {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        /* Utilities */
+        .hidden {
+            display: none !important;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .mt-20 {
+            margin-top: 20px;
+        }
+
+        .flex-end {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state h3 {
+            font-size: 20px;
+            margin-bottom: 12px;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--bg-tertiary);
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--border);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💳 Card Collection Manager</h1>
+            <div>
+                <button class="btn" onclick="exportData()">📤 Export</button>
+                <button class="btn btn-secondary" onclick="importData()">📥 Import</button>
+            </div>
+        </div>
+
+        <div class="nav">
+            <button class="nav-btn active" onclick="showPage('dashboard')">📊 Dashboard</button>
+            <button class="nav-btn" onclick="showPage('collection')">🗂️ Collection</button>
+            <button class="nav-btn" onclick="showPage('listings')">📝 Listings</button>
+            <button class="nav-btn" onclick="showPage('sales')">💰 Sales</button>
+        </div>
+
+        <!-- Dashboard Page -->
+        <div id="dashboard-page" class="page">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-total-cards">0</div>
+                    <div class="stat-label">Karten gesamt</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-total-value">€0</div>
+                    <div class="stat-label">Gesamtwert</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-total-profit">€0</div>
+                    <div class="stat-label">Realisierter Gewinn</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-avg-roi">0%</div>
+                    <div class="stat-label">Durchschnittlicher ROI</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>🏆 Top Gewinner</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Karte</th>
+                                <th>Kaufpreis</th>
+                                <th>Verkaufspreis</th>
+                                <th>Gewinn</th>
+                                <th>ROI</th>
+                            </tr>
+                        </thead>
+                        <tbody id="top-winners"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Collection Page -->
+        <div id="collection-page" class="page hidden">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2>Deine Collection</h2>
+                    <button class="btn" onclick="openAddCardModal()">➕ Karte hinzufügen</button>
+                </div>
+
+                <div class="search-bar">
+                    <input type="text" class="form-control" id="search-collection" placeholder="🔍 Suche nach Name, Set..." onkeyup="filterCollection()">
+                    <select class="form-control" id="filter-status" onchange="filterCollection()" style="max-width: 200px;">
+                        <option value="">Alle Status</option>
+                        <option value="OWNED">Owned</option>
+                        <option value="LISTED">Listed</option>
+                        <option value="SOLD">Sold</option>
+                    </select>
+                </div>
+
+                <div id="collection-grid" class="grid"></div>
+                <div id="collection-empty" class="empty-state hidden">
+                    <h3>Keine Karten gefunden</h3>
+                    <p>Füge deine erste Karte hinzu!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Listings Page -->
+        <div id="listings-page" class="page hidden">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2>Listings</h2>
+                    <button class="btn" onclick="openAddListingModal()">➕ Listing hinzufügen</button>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Karte</th>
+                                <th>Plattform</th>
+                                <th>Preis</th>
+                                <th>Status</th>
+                                <th>Gelistet am</th>
+                                <th>Aktionen</th>
+                            </tr>
+                        </thead>
+                        <tbody id="listings-table"></tbody>
+                    </table>
+                </div>
+                <div id="listings-empty" class="empty-state hidden">
+                    <h3>Keine Listings</h3>
+                    <p>Erstelle dein erstes Listing!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sales Page -->
+        <div id="sales-page" class="page hidden">
+            <div class="card">
+                <h2>Verkaufshistorie</h2>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Karte</th>
+                                <th>Verkaufsdatum</th>
+                                <th>Verkaufspreis</th>
+                                <th>Kosten</th>
+                                <th>Netto</th>
+                                <th>Gewinn</th>
+                                <th>ROI</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sales-table"></tbody>
+                    </table>
+                </div>
+                <div id="sales-empty" class="empty-state hidden">
+                    <h3>Keine Verkäufe</h3>
+                    <p>Verkaufe deine erste Karte!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Card Modal -->
+    <div id="add-card-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Karte hinzufügen</h2>
+                <button class="modal-close" onclick="closeModal('add-card-modal')">×</button>
+            </div>
+            <form id="add-card-form" onsubmit="addCard(event)">
+                <div class="form-group">
+                    <label>Name *</label>
+                    <input type="text" name="name" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Spiel *</label>
+                    <select name="game" class="form-control" required>
+                        <option value="POKEMON">Pokémon</option>
+                        <option value="YUGIOH">Yu-Gi-Oh!</option>
+                        <option value="ONE_PIECE">One Piece</option>
+                        <option value="MAGIC">Magic: The Gathering</option>
+                        <option value="SPORTS">Sportkarten</option>
+                        <option value="OTHER">Andere</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Set</label>
+                    <input type="text" name="set" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Set-Nummer</label>
+                    <input type="text" name="setNumber" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Zustand *</label>
+                    <select name="condition" class="form-control" required>
+                        <option value="MINT">Mint</option>
+                        <option value="NEAR_MINT">Near Mint</option>
+                        <option value="EXCELLENT">Excellent</option>
+                        <option value="GOOD">Good</option>
+                        <option value="PLAYED">Played</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Kaufpreis (€)</label>
+                    <input type="number" name="purchasePrice" class="form-control" step="0.01" min="0">
+                </div>
+                <div class="form-group">
+                    <label>Kaufdatum</label>
+                    <input type="date" name="purchaseDate" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Notizen</label>
+                    <textarea name="notes" class="form-control" rows="3"></textarea>
+                </div>
+                <div class="flex-end">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('add-card-modal')">Abbrechen</button>
+                    <button type="submit" class="btn">Hinzufügen</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Listing Modal -->
+    <div id="add-listing-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Listing hinzufügen</h2>
+                <button class="modal-close" onclick="closeModal('add-listing-modal')">×</button>
+            </div>
+            <form id="add-listing-form" onsubmit="addListing(event)">
+                <div class="form-group">
+                    <label>Karte auswählen *</label>
+                    <select name="cardId" class="form-control" required id="listing-card-select">
+                        <option value="">-- Karte wählen --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Plattform *</label>
+                    <select name="platform" class="form-control" required>
+                        <option value="EBAY">eBay</option>
+                        <option value="CARDMARKET">Cardmarket</option>
+                        <option value="TCGPLAYER">TCGPlayer</option>
+                        <option value="OTHER">Andere</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Preis (€) *</label>
+                    <input type="number" name="listPrice" class="form-control" step="0.01" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label>URL</label>
+                    <input type="url" name="url" class="form-control" placeholder="https://...">
+                </div>
+                <div class="flex-end">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('add-listing-modal')">Abbrechen</button>
+                    <button type="submit" class="btn">Erstellen</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Sell Card Modal -->
+    <div id="sell-card-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Karte verkaufen</h2>
+                <button class="modal-close" onclick="closeModal('sell-card-modal')">×</button>
+            </div>
+            <form id="sell-card-form" onsubmit="sellCard(event)">
+                <input type="hidden" name="cardId" id="sell-card-id">
+                <input type="hidden" name="listingId" id="sell-listing-id">
+
+                <div class="form-group">
+                    <label>Verkaufspreis (€) *</label>
+                    <input type="number" name="salePrice" class="form-control" step="0.01" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label>Plattform-Gebühren (€)</label>
+                    <input type="number" name="platformFees" class="form-control" step="0.01" min="0" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Versandkosten (€)</label>
+                    <input type="number" name="shippingCost" class="form-control" step="0.01" min="0" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Verkaufsdatum *</label>
+                    <input type="date" name="saleDate" class="form-control" required>
+                </div>
+                <div class="flex-end">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('sell-card-modal')">Abbrechen</button>
+                    <button type="submit" class="btn btn-success">Verkaufen</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // IndexedDB Setup
+        let db;
+        const DB_NAME = 'CardCollectionDB';
+        const DB_VERSION = 1;
+
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+                request.onerror = () => reject(request.error);
+                request.onsuccess = () => {
+                    db = request.result;
+                    resolve(db);
+                };
+
+                request.onupgradeneeded = (event) => {
+                    const db = event.target.result;
+
+                    // Cards store
+                    if (!db.objectStoreNames.contains('cards')) {
+                        const cardStore = db.createObjectStore('cards', { keyPath: 'id', autoIncrement: true });
+                        cardStore.createIndex('name', 'name', { unique: false });
+                        cardStore.createIndex('game', 'game', { unique: false });
+                        cardStore.createIndex('status', 'status', { unique: false });
+                    }
+
+                    // Listings store
+                    if (!db.objectStoreNames.contains('listings')) {
+                        const listingStore = db.createObjectStore('listings', { keyPath: 'id', autoIncrement: true });
+                        listingStore.createIndex('cardId', 'cardId', { unique: false });
+                        listingStore.createIndex('status', 'status', { unique: false });
+                    }
+
+                    // Sales store
+                    if (!db.objectStoreNames.contains('sales')) {
+                        const saleStore = db.createObjectStore('sales', { keyPath: 'id', autoIncrement: true });
+                        saleStore.createIndex('cardId', 'cardId', { unique: true });
+                    }
+                };
+            });
+        }
+
+        // CRUD Operations
+        function addItem(storeName, item) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([storeName], 'readwrite');
+                const store = transaction.objectStore(storeName);
+                const request = store.add(item);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        function getItems(storeName) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([storeName], 'readonly');
+                const store = transaction.objectStore(storeName);
+                const request = store.getAll();
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        function updateItem(storeName, item) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([storeName], 'readwrite');
+                const store = transaction.objectStore(storeName);
+                const request = store.put(item);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        function deleteItem(storeName, id) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([storeName], 'readwrite');
+                const store = transaction.objectStore(storeName);
+                const request = store.delete(id);
+                request.onsuccess = () => resolve();
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        // Page Navigation
+        function showPage(pageName) {
+            document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+
+            document.getElementById(`${pageName}-page`).classList.remove('hidden');
+            event.target.classList.add('active');
+
+            switch(pageName) {
+                case 'dashboard':
+                    loadDashboard();
+                    break;
+                case 'collection':
+                    loadCollection();
+                    break;
+                case 'listings':
+                    loadListings();
+                    break;
+                case 'sales':
+                    loadSales();
+                    break;
+            }
+        }
+
+        // Modal Functions
+        function openAddCardModal() {
+            document.getElementById('add-card-modal').classList.add('active');
+        }
+
+        function openAddListingModal() {
+            loadCardSelectOptions();
+            document.getElementById('add-listing-modal').classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        // Add Card
+        async function addCard(event) {
+            event.preventDefault();
+            const form = event.target;
+            const formData = new FormData(form);
+
+            const card = {
+                name: formData.get('name'),
+                game: formData.get('game'),
+                set: formData.get('set') || '',
+                setNumber: formData.get('setNumber') || '',
+                condition: formData.get('condition'),
+                purchasePrice: parseFloat(formData.get('purchasePrice')) || 0,
+                purchaseDate: formData.get('purchaseDate') || new Date().toISOString().split('T')[0],
+                notes: formData.get('notes') || '',
+                status: 'OWNED',
+                createdAt: new Date().toISOString()
+            };
+
+            await addItem('cards', card);
+            form.reset();
+            closeModal('add-card-modal');
+            loadCollection();
+            loadDashboard();
+            alert('✅ Karte erfolgreich hinzugefügt!');
+        }
+
+        // Add Listing
+        async function addListing(event) {
+            event.preventDefault();
+            const form = event.target;
+            const formData = new FormData(form);
+
+            const cardId = parseInt(formData.get('cardId'));
+            const listing = {
+                cardId: cardId,
+                platform: formData.get('platform'),
+                listPrice: parseFloat(formData.get('listPrice')),
+                url: formData.get('url') || '',
+                status: 'ACTIVE',
+                listedAt: new Date().toISOString()
+            };
+
+            await addItem('listings', listing);
+
+            // Update card status
+            const cards = await getItems('cards');
+            const card = cards.find(c => c.id === cardId);
+            if (card) {
+                card.status = 'LISTED';
+                await updateItem('cards', card);
+            }
+
+            form.reset();
+            closeModal('add-listing-modal');
+            loadListings();
+            loadCollection();
+            alert('✅ Listing erfolgreich erstellt!');
+        }
+
+        // Sell Card
+        async function sellCard(event) {
+            event.preventDefault();
+            const form = event.target;
+            const formData = new FormData(form);
+
+            const cardId = parseInt(formData.get('cardId'));
+            const listingId = parseInt(formData.get('listingId'));
+            const salePrice = parseFloat(formData.get('salePrice'));
+            const platformFees = parseFloat(formData.get('platformFees')) || 0;
+            const shippingCost = parseFloat(formData.get('shippingCost')) || 0;
+
+            // Get card info
+            const cards = await getItems('cards');
+            const card = cards.find(c => c.id === cardId);
+
+            const netProceeds = salePrice - platformFees - shippingCost;
+            const profit = netProceeds - (card.purchasePrice || 0);
+            const roi = card.purchasePrice > 0 ? (profit / card.purchasePrice) * 100 : 0;
+
+            const sale = {
+                cardId: cardId,
+                listingId: listingId,
+                salePrice: salePrice,
+                platformFees: platformFees,
+                shippingCost: shippingCost,
+                netProceeds: netProceeds,
+                profit: profit,
+                roi: roi,
+                saleDate: formData.get('saleDate'),
+                soldAt: new Date().toISOString()
+            };
+
+            await addItem('sales', sale);
+
+            // Update card status
+            card.status = 'SOLD';
+            await updateItem('cards', card);
+
+            // Update listing status
+            if (listingId) {
+                const listings = await getItems('listings');
+                const listing = listings.find(l => l.id === listingId);
+                if (listing) {
+                    listing.status = 'SOLD';
+                    await updateItem('listings', listing);
+                }
+            }
+
+            form.reset();
+            closeModal('sell-card-modal');
+            loadSales();
+            loadListings();
+            loadCollection();
+            loadDashboard();
+            alert('✅ Verkauf erfolgreich erfasst!');
+        }
+
+        // Load Dashboard
+        async function loadDashboard() {
+            const cards = await getItems('cards');
+            const sales = await getItems('sales');
+
+            // Stats
+            document.getElementById('stat-total-cards').textContent = cards.length;
+
+            const totalValue = cards
+                .filter(c => c.status !== 'SOLD')
+                .reduce((sum, c) => sum + (c.purchasePrice || 0), 0);
+            document.getElementById('stat-total-value').textContent = formatCurrency(totalValue);
+
+            const totalProfit = sales.reduce((sum, s) => sum + s.profit, 0);
+            document.getElementById('stat-total-profit').textContent = formatCurrency(totalProfit);
+
+            const avgROI = sales.length > 0
+                ? sales.reduce((sum, s) => sum + s.roi, 0) / sales.length
+                : 0;
+            document.getElementById('stat-avg-roi').textContent = avgROI.toFixed(1) + '%';
+
+            // Top Winners
+            const topWinners = sales
+                .sort((a, b) => b.profit - a.profit)
+                .slice(0, 5);
+
+            const tbody = document.getElementById('top-winners');
+            tbody.innerHTML = '';
+
+            if (topWinners.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center">Noch keine Verkäufe</td></tr>';
+            } else {
+                for (const sale of topWinners) {
+                    const card = cards.find(c => c.id === sale.cardId);
+                    const row = `
+                        <tr>
+                            <td>${card?.name || 'Unbekannt'}</td>
+                            <td>${formatCurrency(card?.purchasePrice || 0)}</td>
+                            <td>${formatCurrency(sale.salePrice)}</td>
+                            <td class="${sale.profit >= 0 ? 'profit-positive' : 'profit-negative'}">
+                                ${formatCurrency(sale.profit)}
+                            </td>
+                            <td>${sale.roi.toFixed(1)}%</td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                }
+            }
+        }
+
+        // Load Collection
+        async function loadCollection() {
+            const cards = await getItems('cards');
+            const grid = document.getElementById('collection-grid');
+            const empty = document.getElementById('collection-empty');
+
+            if (cards.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            grid.innerHTML = '';
+
+            cards.forEach(card => {
+                const cardEl = document.createElement('div');
+                cardEl.className = 'grid-card';
+                cardEl.innerHTML = `
+                    <span class="badge badge-${card.status.toLowerCase()}">${card.status}</span>
+                    <h3>${card.name}</h3>
+                    <div class="meta">
+                        ${card.game} ${card.set ? `• ${card.set}` : ''}
+                        ${card.setNumber ? `#${card.setNumber}` : ''}
+                    </div>
+                    <div class="meta">
+                        Zustand: ${card.condition}
+                    </div>
+                    <div style="margin-top: 12px;">
+                        <strong>Kaufpreis:</strong> ${formatCurrency(card.purchasePrice)}
+                    </div>
+                `;
+                grid.appendChild(cardEl);
+            });
+        }
+
+        // Filter Collection
+        async function filterCollection() {
+            const searchTerm = document.getElementById('search-collection').value.toLowerCase();
+            const statusFilter = document.getElementById('filter-status').value;
+
+            const cards = await getItems('cards');
+            const filtered = cards.filter(card => {
+                const matchesSearch = card.name.toLowerCase().includes(searchTerm) ||
+                                    card.set.toLowerCase().includes(searchTerm);
+                const matchesStatus = !statusFilter || card.status === statusFilter;
+                return matchesSearch && matchesStatus;
+            });
+
+            const grid = document.getElementById('collection-grid');
+            const empty = document.getElementById('collection-empty');
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            grid.innerHTML = '';
+
+            filtered.forEach(card => {
+                const cardEl = document.createElement('div');
+                cardEl.className = 'grid-card';
+                cardEl.innerHTML = `
+                    <span class="badge badge-${card.status.toLowerCase()}">${card.status}</span>
+                    <h3>${card.name}</h3>
+                    <div class="meta">
+                        ${card.game} ${card.set ? `• ${card.set}` : ''}
+                        ${card.setNumber ? `#${card.setNumber}` : ''}
+                    </div>
+                    <div class="meta">
+                        Zustand: ${card.condition}
+                    </div>
+                    <div style="margin-top: 12px;">
+                        <strong>Kaufpreis:</strong> ${formatCurrency(card.purchasePrice)}
+                    </div>
+                `;
+                grid.appendChild(cardEl);
+            });
+        }
+
+        // Load Listings
+        async function loadListings() {
+            const listings = await getItems('listings');
+            const cards = await getItems('cards');
+            const tbody = document.getElementById('listings-table');
+            const empty = document.getElementById('listings-empty');
+
+            if (listings.length === 0) {
+                tbody.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            tbody.innerHTML = '';
+
+            listings.forEach(listing => {
+                const card = cards.find(c => c.id === listing.cardId);
+                const row = `
+                    <tr>
+                        <td>${card?.name || 'Unbekannt'}</td>
+                        <td>${listing.platform}</td>
+                        <td>${formatCurrency(listing.listPrice)}</td>
+                        <td><span class="badge badge-${listing.status.toLowerCase()}">${listing.status}</span></td>
+                        <td>${formatDate(listing.listedAt)}</td>
+                        <td>
+                            ${listing.status === 'ACTIVE' ?
+                                `<button class="btn btn-success" onclick="openSellModal(${listing.cardId}, ${listing.id})">Verkaufen</button>` :
+                                '-'
+                            }
+                        </td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+
+        // Load Sales
+        async function loadSales() {
+            const sales = await getItems('sales');
+            const cards = await getItems('cards');
+            const tbody = document.getElementById('sales-table');
+            const empty = document.getElementById('sales-empty');
+
+            if (sales.length === 0) {
+                tbody.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            tbody.innerHTML = '';
+
+            sales.forEach(sale => {
+                const card = cards.find(c => c.id === sale.cardId);
+                const totalCosts = (card?.purchasePrice || 0) + sale.platformFees + sale.shippingCost;
+
+                const row = `
+                    <tr>
+                        <td>${card?.name || 'Unbekannt'}</td>
+                        <td>${formatDate(sale.saleDate)}</td>
+                        <td>${formatCurrency(sale.salePrice)}</td>
+                        <td>${formatCurrency(totalCosts)}</td>
+                        <td>${formatCurrency(sale.netProceeds)}</td>
+                        <td class="${sale.profit >= 0 ? 'profit-positive' : 'profit-negative'}">
+                            ${formatCurrency(sale.profit)}
+                        </td>
+                        <td>${sale.roi.toFixed(1)}%</td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+
+        // Helper Functions
+        function formatCurrency(amount) {
+            return '€' + amount.toFixed(2).replace('.', ',');
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('de-DE');
+        }
+
+        async function loadCardSelectOptions() {
+            const cards = await getItems('cards');
+            const select = document.getElementById('listing-card-select');
+            select.innerHTML = '<option value="">-- Karte wählen --</option>';
+
+            cards.filter(c => c.status === 'OWNED').forEach(card => {
+                const option = document.createElement('option');
+                option.value = card.id;
+                option.textContent = `${card.name} - ${card.game} (${card.condition})`;
+                select.appendChild(option);
+            });
+        }
+
+        function openSellModal(cardId, listingId) {
+            document.getElementById('sell-card-id').value = cardId;
+            document.getElementById('sell-listing-id').value = listingId;
+            document.getElementById('sell-card-modal').classList.add('active');
+        }
+
+        // Export/Import
+        async function exportData() {
+            const cards = await getItems('cards');
+            const listings = await getItems('listings');
+            const sales = await getItems('sales');
+
+            const data = {
+                cards: cards,
+                listings: listings,
+                sales: sales,
+                exportDate: new Date().toISOString()
+            };
+
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `card-collection-backup-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            alert('✅ Daten exportiert!');
+        }
+
+        function importData() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+
+            input.onchange = async (e) => {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+
+                reader.onload = async (event) => {
+                    try {
+                        const data = JSON.parse(event.target.result);
+
+                        // Clear existing data
+                        const transaction = db.transaction(['cards', 'listings', 'sales'], 'readwrite');
+                        transaction.objectStore('cards').clear();
+                        transaction.objectStore('listings').clear();
+                        transaction.objectStore('sales').clear();
+
+                        // Import data
+                        for (const card of data.cards) {
+                            await addItem('cards', card);
+                        }
+                        for (const listing of data.listings) {
+                            await addItem('listings', listing);
+                        }
+                        for (const sale of data.sales) {
+                            await addItem('sales', sale);
+                        }
+
+                        alert('✅ Daten erfolgreich importiert!');
+                        loadDashboard();
+                    } catch (error) {
+                        alert('❌ Fehler beim Importieren: ' + error.message);
+                    }
+                };
+
+                reader.readAsText(file);
+            };
+
+            input.click();
+        }
+
+        // Initialize App
+        window.onload = async () => {
+            try {
+                await initDB();
+                loadDashboard();
+                console.log('✅ Card Collection Manager initialisiert!');
+            } catch (error) {
+                console.error('Fehler beim Initialisieren:', error);
+                alert('Fehler beim Starten der App. Bitte lade die Seite neu.');
+            }
+        };
+    </script>
+</body>
+</html>
