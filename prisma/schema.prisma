@@ -1,0 +1,348 @@
+// This is your Prisma schema file
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Auth
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  passwordHash  String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@map("users")
+}
+
+// Game/TCG Type
+enum GameType {
+  POKEMON
+  YUGIOH
+  ONE_PIECE
+  MAGIC
+  SPORTS
+  OTHER
+}
+
+// Card Condition
+enum Condition {
+  MINT
+  NEAR_MINT
+  EXCELLENT
+  GOOD
+  LIGHT_PLAYED
+  PLAYED
+  POOR
+}
+
+// Grading Company
+enum GradingCompany {
+  PSA
+  BGS
+  CGC
+  SGC
+  ACE
+  OTHER
+}
+
+// Card Status
+enum CardCopyStatus {
+  OWNED
+  LISTED
+  SOLD
+}
+
+// Listing Platform
+enum Platform {
+  EBAY
+  CARDMARKET
+  EBAY_KLEINANZEIGEN
+  TCGPLAYER
+  OTHER
+}
+
+// Listing Status
+enum ListingStatus {
+  DRAFT
+  ACTIVE
+  ENDED
+  SOLD
+  CANCELLED
+}
+
+// Card (Catalog Entry - meta info about a specific card variant)
+model Card {
+  id              String        @id @default(cuid())
+  name            String
+  game            GameType
+  set             String?
+  setNumber       String?
+  variant         String?       // e.g., "1st Edition", "Holo", "Reverse Holo"
+  rarity          String?
+  releaseYear     Int?
+
+  // Meta
+  description     String?       @db.Text
+
+  // Search optimization
+  searchText      String?       @db.Text  // Denormalized search field
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  // Relations
+  copies          CardCopy[]
+  media           Media[]
+  priceSnapshots  PriceSnapshot[]
+
+  @@index([game])
+  @@index([set])
+  @@index([name])
+  @@map("cards")
+}
+
+// CardCopy (My actual physical copy of a card)
+model CardCopy {
+  id              String          @id @default(cuid())
+  cardId          String
+
+  // Condition
+  condition       Condition
+  isGraded        Boolean         @default(false)
+  gradingCompany  GradingCompany?
+  grade           Float?          // e.g., 9.5
+
+  // Status
+  status          CardCopyStatus  @default(OWNED)
+
+  // Location
+  locationId      String?
+
+  // Notes
+  notes           String?         @db.Text
+  internalSKU     String?         @unique
+
+  // Timestamps
+  acquiredAt      DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  // Relations
+  card            Card            @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  location        Location?       @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  purchase        Purchase?
+  listing         Listing?
+  sale            Sale?
+  media           Media[]
+  tags            CardCopyTag[]
+  auditLogs       AuditLog[]
+
+  @@index([cardId])
+  @@index([status])
+  @@index([locationId])
+  @@map("card_copies")
+}
+
+// Media (Images/Videos)
+model Media {
+  id              String    @id @default(cuid())
+  url             String
+  type            String    @default("image")  // image, video
+  isPrimary       Boolean   @default(false)
+  caption         String?
+
+  // Relations (either Card or CardCopy)
+  cardId          String?
+  cardCopyId      String?
+
+  createdAt       DateTime  @default(now())
+
+  card            Card?     @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  cardCopy        CardCopy? @relation(fields: [cardCopyId], references: [id], onDelete: Cascade)
+
+  @@index([cardId])
+  @@index([cardCopyId])
+  @@map("media")
+}
+
+// Purchase (Buying details)
+model Purchase {
+  id              String    @id @default(cuid())
+  cardCopyId      String    @unique
+
+  // Purchase details
+  purchasePrice   Float     // in EUR
+  purchaseDate    DateTime
+  seller          String?
+  platform        String?
+  invoiceNumber   String?
+
+  // Additional costs
+  shippingCost    Float     @default(0)
+  customsCost     Float     @default(0)
+  otherCosts      Float     @default(0)
+
+  // Calculated
+  totalCost       Float     // purchasePrice + shipping + customs + other
+
+  notes           String?   @db.Text
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  cardCopy        CardCopy  @relation(fields: [cardCopyId], references: [id], onDelete: Cascade)
+
+  @@index([purchaseDate])
+  @@map("purchases")
+}
+
+// Listing (e.g., eBay listing)
+model Listing {
+  id              String        @id @default(cuid())
+  cardCopyId      String        @unique
+
+  // Platform
+  platform        Platform
+  externalId      String?       // e.g., eBay Item ID
+  url             String?
+
+  // Listing details
+  title           String
+  listPrice       Float         // Asking price
+  status          ListingStatus @default(DRAFT)
+
+  listedAt        DateTime?
+  endedAt         DateTime?
+
+  notes           String?       @db.Text
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  // Relations
+  cardCopy        CardCopy      @relation(fields: [cardCopyId], references: [id], onDelete: Cascade)
+  sale            Sale?
+
+  @@index([platform])
+  @@index([status])
+  @@index([listedAt])
+  @@map("listings")
+}
+
+// Sale (When something sold)
+model Sale {
+  id              String    @id @default(cuid())
+  cardCopyId      String    @unique
+  listingId       String?   @unique
+
+  // Sale details
+  salePrice       Float     // Actual sale price (gross)
+  saleDate        DateTime
+
+  // Costs
+  platformFees    Float     @default(0)  // e.g., eBay final value fee
+  paymentFees     Float     @default(0)  // e.g., PayPal fees
+  shippingCost    Float     @default(0)  // What I paid for shipping
+  otherCosts      Float     @default(0)
+
+  // Calculated
+  netProceeds     Float     // salePrice - all fees and costs
+  profit          Float     // netProceeds - purchase.totalCost
+  roi             Float?    // profit / purchase.totalCost (if purchase exists)
+
+  buyer           String?
+  notes           String?   @db.Text
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // Relations
+  cardCopy        CardCopy  @relation(fields: [cardCopyId], references: [id], onDelete: Cascade)
+  listing         Listing?  @relation(fields: [listingId], references: [id], onDelete: SetNull)
+
+  @@index([saleDate])
+  @@map("sales")
+}
+
+// PriceSnapshot (Historical price tracking)
+model PriceSnapshot {
+  id              String    @id @default(cuid())
+  cardId          String
+
+  // Price data
+  source          String    // e.g., "tcgplayer", "cardmarket", "ebay_sold"
+  price           Float
+  currency        String    @default("EUR")
+  condition       Condition?
+
+  snapshotDate    DateTime  @default(now())
+
+  card            Card      @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@index([cardId, snapshotDate])
+  @@map("price_snapshots")
+}
+
+// Location (Storage location)
+model Location {
+  id              String      @id @default(cuid())
+  name            String
+  type            String?     // e.g., "Binder", "Box", "Case"
+  description     String?     @db.Text
+
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  cardCopies      CardCopy[]
+
+  @@map("locations")
+}
+
+// Tag (For organization)
+model Tag {
+  id              String        @id @default(cuid())
+  name            String        @unique
+  color           String?       // Hex color
+
+  createdAt       DateTime      @default(now())
+
+  cardCopies      CardCopyTag[]
+
+  @@map("tags")
+}
+
+// Many-to-Many: CardCopy <-> Tag
+model CardCopyTag {
+  cardCopyId      String
+  tagId           String
+
+  assignedAt      DateTime      @default(now())
+
+  cardCopy        CardCopy      @relation(fields: [cardCopyId], references: [id], onDelete: Cascade)
+  tag             Tag           @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([cardCopyId, tagId])
+  @@map("card_copy_tags")
+}
+
+// AuditLog (History tracking)
+model AuditLog {
+  id              String    @id @default(cuid())
+  cardCopyId      String
+
+  action          String    // e.g., "STATUS_CHANGE", "PRICE_UPDATE", "CREATED"
+  oldValue        String?   @db.Text
+  newValue        String?   @db.Text
+
+  createdAt       DateTime  @default(now())
+
+  cardCopy        CardCopy  @relation(fields: [cardCopyId], references: [id], onDelete: Cascade)
+
+  @@index([cardCopyId, createdAt])
+  @@map("audit_logs")
+}
